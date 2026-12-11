@@ -992,25 +992,29 @@ class Gate:
         return rec
 
     def execute(self) -> str:
-        # A startup exception (the clean-slate down or the build cannot even be launched) is the
-        # compose_up failure; the run still records it and reaches teardown (WP3-013).
-        build_failure: str | None = None
+        # Startup must begin from empty volumes (3.16): a clean-slate `down -v` that fails stops the
+        # run at compose_up before the build (WP3-014). A startup exception (down or build cannot
+        # be launched) is also the compose_up failure; the run still records it and reaches
+        # teardown (WP3-013).
+        startup_failure: Assertion | None = None
         try:
-            dc("down", "-v", "--remove-orphans", timeout=300)
-            build = dc("build", timeout=3600)
-            save("compose_up/build.log", (build.stdout + build.stderr).decode("utf-8", "replace"))
-            if build.returncode != 0:
-                build_failure = "build failed"
+            clean = dc("down", "-v", "--remove-orphans", timeout=300)
+            if clean.returncode != 0:
+                startup_failure = ("clean_slate", False, clean.stderr.decode()[-800:])
+            else:
+                build = dc("build", timeout=3600)
+                log = (build.stdout + build.stderr).decode("utf-8", "replace")
+                save("compose_up/build.log", log)
+                if build.returncode != 0:
+                    startup_failure = ("images_built", False, "build failed")
         except Exception as exc:  # noqa: BLE001
-            build_failure = repr(exc)
+            startup_failure = ("images_built", False, repr(exc))
         failure = "none"
         for stage in STAGES[:-1]:
             started = now()
             try:
                 assertions = (
-                    getattr(self, stage)()
-                    if build_failure is None
-                    else [("images_built", False, build_failure)]
+                    getattr(self, stage)() if startup_failure is None else [startup_failure]
                 )
             except Exception as exc:  # noqa: BLE001 - a crash in a stage is that stage's failure
                 assertions = [("stage_completed", False, repr(exc))]
