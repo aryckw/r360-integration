@@ -939,24 +939,26 @@ class Gate:
 
     # teardown ------------------------------------------------------------------------------------
     def teardown(self) -> list[Assertion]:
-        logs = dc("logs", "--no-color", "--timestamps")
-        save("teardown/compose-logs.txt", logs.stdout.decode("utf-8", "replace"))
-        # Every container that ran, long-running and one-shot, used its locked image ID (WP3-010).
-        pins = locked_images(_toml(LOCK))
-        ran = [*project_images().values(), *RUN_IMAGES]
-        save("teardown/run-images.json", {"containers": ran, "one_shot_runs": len(RUN_IMAGES)})
-        pinned = bool(RUN_IMAGES) and all(
-            c["image_id"] and c["image_id"] == pins.get(c["image"]) for c in ran
-        )
-        down = dc("down", "-v", "--remove-orphans", timeout=300)
-        return [
-            (
-                "all_images_pinned",
-                pinned,
-                [c for c in ran if c["image_id"] != pins.get(c["image"])],
-            ),
-            ("down", down.returncode == 0, down.stderr.decode()[-800:]),
-        ]
+        # `down` is always attempted, whatever the evidence steps before it raise (an unreadable
+        # lock, a failed inspect): E8 teardown is unconditional (WP3-011).
+        a: list[Assertion] = []
+        try:
+            logs = dc("logs", "--no-color", "--timestamps")
+            save("teardown/compose-logs.txt", logs.stdout.decode("utf-8", "replace"))
+            # Every container that ran, long-running and one-shot, used its locked image (WP3-010).
+            pins = locked_images(_toml(LOCK))
+            ran = [*project_images().values(), *RUN_IMAGES]
+            save("teardown/run-images.json", {"containers": ran, "one_shot_runs": len(RUN_IMAGES)})
+            bad = [c for c in ran if not c["image_id"] or c["image_id"] != pins.get(c["image"])]
+            a.append(("all_images_pinned", bool(RUN_IMAGES) and not bad, bad))
+        except Exception as exc:  # noqa: BLE001 - recorded as this assertion's failure
+            a.append(("all_images_pinned", False, repr(exc)))
+        try:
+            down = dc("down", "-v", "--remove-orphans", timeout=300)
+            a.append(("down", down.returncode == 0, down.stderr.decode()[-800:]))
+        except Exception as exc:  # noqa: BLE001
+            a.append(("down", False, repr(exc)))
+        return a
 
     # driver --------------------------------------------------------------------------------------
     def record(
