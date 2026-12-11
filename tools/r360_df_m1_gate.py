@@ -40,7 +40,7 @@ from typing import Any
 sys.path.insert(
     0, str(Path(__file__).resolve().parents[1])
 )  # run as a script: make `tools` importable
-from tools.stack_lock import source_revision  # noqa: E402
+from tools.stack_lock import locked_images, source_revision  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 WORKSPACE = ROOT.parent
@@ -98,8 +98,39 @@ def run(
     return result
 
 
+# Every one-shot `docker compose run` container the gate starts: service, image tag and image ID,
+# read from the container before it is removed (WP3-010; checked against the lock in teardown).
+RUN_IMAGES: list[dict[str, str]] = []
+
+
 def dc(*args: str, **kw: Any) -> subprocess.CompletedProcess[bytes]:
-    return run(["docker", "compose", "-f", str(PROJECT_FILE), "--profile", "tools", *args], **kw)
+    base = ["docker", "compose", "-f", str(PROJECT_FILE), "--profile", "tools"]
+    if not args or args[0] != "run":
+        return run([*base, *args], **kw)
+    # A named container instead of --rm, so its image can be read after it exits; then removed.
+    name = f"r360-df-m1-oneshot-{uuid.uuid4().hex[:12]}"
+    result = run([*base, "run", "--name", name, *[a for a in args[1:] if a != "--rm"]], **kw)
+    fmt = '{{index .Config.Labels "com.docker.compose.service"}}|{{.Config.Image}}|{{.Image}}'
+    seen = run(["docker", "inspect", "--format", fmt, name]).stdout.decode().strip()
+    service, tag, image = (seen.split("|") + ["", "", ""])[:3]
+    RUN_IMAGES.append({"container": name, "service": service, "image": tag, "image_id": image})
+    run(["docker", "rm", "-f", name])
+    return result
+
+
+def project_images() -> dict[str, dict[str, str]]:
+    """Every container of the project now: name -> service, image tag, running image ID."""
+    ids = run(["docker", "ps", "-aq", "--filter", "label=com.docker.compose.project=r360-df-m1"])
+    out: dict[str, dict[str, str]] = {}
+    fmt = (
+        '{{.Name}}|{{index .Config.Labels "com.docker.compose.service"}}'
+        "|{{.Config.Image}}|{{.Image}}"
+    )
+    for cid in ids.stdout.decode().split():
+        seen = run(["docker", "inspect", "--format", fmt, cid]).stdout.decode().strip()
+        name, service, tag, image = (seen.split("|") + ["", "", "", ""])[:4]
+        out[name.lstrip("/")] = {"service": service, "image": tag, "image_id": image}
+    return out
 
 
 def save(name: str, data: Any) -> None:
@@ -406,26 +437,33 @@ class Gate:
                 },
             )
         )
-        lock = _toml(LOCK)
-        images = {}
-        for service, section in (
-            ("catalog", "fabric_catalog"),
-            ("reasoning", "fabric_reasoning"),
-            ("web", "taccop_web"),
-            ("capture-live", "fabric_capture"),
-        ):
-            cid = container(service)
-            running = (
-                run(["docker", "inspect", "--format", "{{.Image}}", cid]).stdout.decode().strip()
-                if cid
-                else ""
-            )
-            images[service] = {"running": running, "locked": lock.get(section, {}).get("image_id")}
+        # images_pinned (WP3-010): every container `up` started runs its locked image ID, and every
+        # image tag the project file names (one-shot services too) is pinned, present with that ID.
+        pins = locked_images(_toml(LOCK))
+        running = project_images()
+        config = json.loads(dc("config", "--format", "json").stdout or b"{}")
+        tags = sorted({str(svc.get("image", "")) for svc in config.get("services", {}).values()})
+        local = {
+            tag: run(["docker", "image", "inspect", "--format", "{{.Id}}", tag])
+            .stdout.decode()
+            .strip()
+            for tag in tags
+        }
+        images = {
+            "running": running,
+            "configured": {t: {"local": local[t], "locked": pins.get(t)} for t in tags},
+        }
         save("compose_up/images.json", images)
         a.append(
             (
                 "images_pinned",
-                all(v["running"] and v["running"] == v["locked"] for v in images.values()),
+                bool(running)
+                and all(
+                    v["image_id"] and v["image_id"] == pins.get(v["image"])
+                    for v in running.values()
+                )
+                and bool(tags)
+                and all(local[t] and local[t] == pins.get(t) for t in tags),
                 images,
             )
         )
@@ -903,8 +941,22 @@ class Gate:
     def teardown(self) -> list[Assertion]:
         logs = dc("logs", "--no-color", "--timestamps")
         save("teardown/compose-logs.txt", logs.stdout.decode("utf-8", "replace"))
+        # Every container that ran, long-running and one-shot, used its locked image ID (WP3-010).
+        pins = locked_images(_toml(LOCK))
+        ran = [*project_images().values(), *RUN_IMAGES]
+        save("teardown/run-images.json", {"containers": ran, "one_shot_runs": len(RUN_IMAGES)})
+        pinned = bool(RUN_IMAGES) and all(
+            c["image_id"] and c["image_id"] == pins.get(c["image"]) for c in ran
+        )
         down = dc("down", "-v", "--remove-orphans", timeout=300)
-        return [("down", down.returncode == 0, down.stderr.decode()[-800:])]
+        return [
+            (
+                "all_images_pinned",
+                pinned,
+                [c for c in ran if c["image_id"] != pins.get(c["image"])],
+            ),
+            ("down", down.returncode == 0, down.stderr.decode()[-800:]),
+        ]
 
     # driver --------------------------------------------------------------------------------------
     def record(

@@ -64,6 +64,13 @@ FABRIC_SERVICES = {
     "fabric_reasoning": ("reasoning", "r360-df-m1/reasoning:local"),
     "taccop_web": ("taccop", "r360-df-m1/taccop-web:local"),
 }
+# Every other image the R360-DF-M1 Compose project runs (WP3-010: the lock pins every composed
+# image, not only the participants' builds). Third-party images pulled by tag.
+EXTERNAL_IMAGES = {
+    "broker_image": "eclipse-mosquitto:2.0.18",
+    "store_image": "postgres:17.5",
+    "ui_probe_image": "r360-df-m1/ui-probe:local",
+}
 # Paths an image is built from. A later commit (evidence, docs) leaves the pin valid only if none of
 # these changed since the pinned revision; any source change needs a new gate run and a new lock.
 FABRIC_SOURCE_PATHS = (
@@ -270,6 +277,15 @@ def source_equivalent(repo: Path, pinned: str) -> bool:
     return ancestor and same
 
 
+def locked_images(lock: dict[str, object]) -> dict[str, str]:
+    """Image tag -> pinned image ID, over every R360-DF-M1 section that pins an image."""
+    pins: dict[str, str] = {}
+    for entry in lock.values():
+        if isinstance(entry, dict) and "image" in entry and "image_id" in entry:
+            pins[str(entry["image"])] = str(entry["image_id"])
+    return pins
+
+
 def verify_df_m1(lock: dict[str, object], workspace: Path | None, check_images: bool) -> list[str]:
     problems: list[str] = []
     for name in ("fabric", "taccop"):
@@ -292,6 +308,16 @@ def verify_df_m1(lock: dict[str, object], workspace: Path | None, check_images: 
             "revision"
         ):
             problems.append(f"{name} revision differs from the {participant} entry")
+        digest = str(entry.get("image_id", ""))
+        if not (digest.startswith("sha256:") and len(digest) == 71):
+            problems.append(f"{name} image_id {digest!r} is not a sha256 image ID")
+        elif check_images and image_id(tag) != digest:
+            problems.append(f"{name}: local image {tag} is {image_id(tag)}, the lock pins {digest}")
+    for name, tag in EXTERNAL_IMAGES.items():
+        entry = lock.get(name)
+        if not isinstance(entry, dict) or entry.get("image") != tag:
+            problems.append(f"{name} must pin image {tag!r} in an R360-DF-M1 lock")
+            continue
         digest = str(entry.get("image_id", ""))
         if not (digest.startswith("sha256:") and len(digest) == 71):
             problems.append(f"{name} image_id {digest!r} is not a sha256 image ID")
@@ -382,6 +408,8 @@ def write(lock_path: Path, workspace: Path) -> int:
             f'image_id = "{image_id(tag)}"',
             "",
         ]
+    for name, tag in EXTERNAL_IMAGES.items():
+        lines += [f"[{name}]", f'image = "{tag}"', f'image_id = "{image_id(tag)}"', ""]
     with lock_path.open("a", encoding="utf-8", newline="\n") as handle:
         handle.write("\n".join(lines))
     print(f"stack: appended R360-DF-M1 sections to {lock_path}")

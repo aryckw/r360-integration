@@ -10,7 +10,7 @@ from __future__ import annotations
 import copy
 from typing import Any
 
-from tools.stack_lock import FABRIC_SERVICES, verify_df_m1
+from tools.stack_lock import EXTERNAL_IMAGES, FABRIC_SERVICES, locked_images, verify_df_m1
 
 SHA = "a" * 40
 IMAGE = "sha256:" + "b" * 64
@@ -35,6 +35,8 @@ def complete() -> dict[str, Any]:
             "image": tag,
             "image_id": IMAGE,
         }
+    for name, tag in EXTERNAL_IMAGES.items():
+        lock[name] = {"image": tag, "image_id": IMAGE}
     return lock
 
 
@@ -62,3 +64,13 @@ def test_fabric_and_taccop_are_pinned_to_full_revisions() -> None:
     lock = copy.deepcopy(complete())
     lock["fabric"]["revision"] = "main"
     assert any("fabric must be pinned" in p for p in verify_df_m1(lock, None, check_images=False))
+
+
+def test_every_composed_image_is_pinned() -> None:
+    """WP3-010: broker, store and ui-probe images are pinned like the participants' builds."""
+    for name in EXTERNAL_IMAGES:
+        lock = complete()
+        del lock[name]
+        assert any(name in p for p in verify_df_m1(lock, None, check_images=False)), name
+    pins = locked_images(complete())
+    assert set(pins) == {tag for _, tag in FABRIC_SERVICES.values()} | set(EXTERNAL_IMAGES.values())
