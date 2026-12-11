@@ -16,6 +16,8 @@ switch ($Target) {
     "gate"  { docker compose -f compose/docker-compose.yml run --rm gate }
     "shell" { docker compose -f compose/docker-compose.yml run --rm shell }
     "build" { docker compose -f compose/docker-compose.yml build }
+    # R360-DF-M1 (E8): runs on the host, because the gate stops services and removes a volume.
+    "r360-df-m1" { python tools/r360_df_m1_gate.py @args }
     default { docker compose -f compose/docker-compose.yml run --rm gate make $Target }
 }
 exit $LASTEXITCODE

@@ -1,0 +1,60 @@
+{
+  "cap-dfm1-a": {
+    "counts_total": 11,
+    "independent_field_check": {
+      "fields": [
+        "pdu_type",
+        "entity_id",
+        "observed_utc",
+        "datagram_sha256",
+        "source_evidence_id"
+      ],
+      "rows": 2
+    },
+    "quarantined": {
+      "undecodable": 4,
+      "unmappable_identity": 0,
+      "unsupported_pdu_type": 5
+    },
+    "rows": [
+      {
+        "content_sha256": "d868ee09a22aa7dfea182c3aaf11822f8ed3407f68b4a45d6302869c081ab7a8",
+        "source_evidence_id": "se-cap-dfm1-a-0"
+      },
+      {
+        "content_sha256": "3bed6ec5ea37338501d35dae1125cbd5d0e0e17285b7520182eedb8f03df2e1c",
+        "source_evidence_id": "se-cap-dfm1-a-3"
+      }
+    ],
+    "session_id": "sess-dfm1-a"
+  },
+  "cap-dfm1-b": {
+    "counts_total": 11,
+    "independent_field_check": {
+      "fields": [
+        "pdu_type",
+        "entity_id",
+        "observed_utc",
+        "datagram_sha256",
+        "source_evidence_id"
+      ],
+      "rows": 2
+    },
+    "quarantined": {
+      "undecodable": 4,
+      "unmappable_identity": 0,
+      "unsupported_pdu_type": 5
+    },
+    "rows": [
+      {
+        "content_sha256": "b21bda7845b35b160065e520ea4ea64abaf032004c205de3cf07372d163f67e5",
+        "source_evidence_id": "se-cap-dfm1-b-0"
+      },
+      {
+        "content_sha256": "b29ecac9116b165eb8333dadbccac58ec0fc75f05c3a2318f56f704880415539",
+        "source_evidence_id": "se-cap-dfm1-b-3"
+      }
+    ],
+    "session_id": "sess-dfm1-b"
+  }
+}

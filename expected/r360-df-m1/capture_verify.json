@@ -1,0 +1,57 @@
+{
+  "fixtures": {
+    "cap-dfm1-a": {
+      "error_code": "none",
+      "manifest_sha256": "b1eecf17663317ee1a82ac8dadcc8510c03805e39d4aaa323c6d8ef6afe4c1e3",
+      "outcome": "ok",
+      "records_expected": 11,
+      "verification": {
+        "bytes_match": true,
+        "count_match": true,
+        "digest_match": true,
+        "expected_bytes": 1191,
+        "expected_record_count": 11,
+        "expected_sha256": "f9fe5c4d000d1c5d927822d15b4a0ce15aa285fd5d8b003df86b5724f1a8e048",
+        "observed_bytes": 1191,
+        "observed_record_count": 11,
+        "observed_sha256": "f9fe5c4d000d1c5d927822d15b4a0ce15aa285fd5d8b003df86b5724f1a8e048",
+        "scope": "receiver-artifact-bytes"
+      }
+    },
+    "cap-dfm1-b": {
+      "error_code": "none",
+      "manifest_sha256": "536252e026937e965b337c9014ca676e341f4c60c985b458a45087b90e65660d",
+      "outcome": "ok",
+      "records_expected": 11,
+      "verification": {
+        "bytes_match": true,
+        "count_match": true,
+        "digest_match": true,
+        "expected_bytes": 1191,
+        "expected_record_count": 11,
+        "expected_sha256": "d45f7aeaa247dc33a13d461ae4fa7f7d151539c8a9135184a044eb46846f95c0",
+        "observed_bytes": 1191,
+        "observed_record_count": 11,
+        "observed_sha256": "d45f7aeaa247dc33a13d461ae4fa7f7d151539c8a9135184a044eb46846f95c0",
+        "scope": "receiver-artifact-bytes"
+      }
+    }
+  },
+  "mutated_byte": {
+    "capture_id": "cap-dfm1-a",
+    "error_code": "digest_mismatch",
+    "flip_offset": 20,
+    "outcome": "failed"
+  },
+  "source_delivery": {
+    "capture_id": "cap-dfm1-live",
+    "fixture": "cap-dfm1-a",
+    "records": 11
+  },
+  "truncated": {
+    "capture_id": "cap-dfm1-a",
+    "drop_last_bytes": 5,
+    "error_code": "byte_count_mismatch",
+    "outcome": "failed"
+  }
+}

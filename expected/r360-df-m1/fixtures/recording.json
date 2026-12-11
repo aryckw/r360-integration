@@ -1,0 +1,48 @@
+{
+  "captures": {
+    "cap-dfm1-a": {
+      "session_id": "sess-dfm1-a",
+      "source": {
+        "count": 11,
+        "event": "dis_source.sent",
+        "sha256_each": [
+          "58e0fae7991766fccaada769425c787a3fafdfd546e0fb9e7a2b841c4c287b05",
+          "e9ba0ae30eec3fbd22cfc8bde18a7d7225df19e3ab737734b6d91ad39a89a638",
+          "492648bcf1f2cce7637f3bac12afaa4464228985bcf4d754e50693d196a94e23",
+          "81bad163e9ec24b1c24bf1ce6cbdff60c9014e668e1ba3868f49d28f92806ebf",
+          "7ab08145c29b9a9ccc4ee4292deba0110b4245818c64f37e0a1ac4c812a21a4f",
+          "a6d642f79007b69c377c64e1db8d8b63b234e5b8b0e3b214942835c1648f7f25",
+          "3930bd571f6d8d84102f76a9b70a4d1a405c715a3d025ca511ec7f1855969b8d",
+          "d1e0147a7076b299d141026a54c698640db0492542808d8260e838da1152a056",
+          "1bc2d94ffceab37f8dc8f992712dcfb371b0e87148379578af4de86694736bf5",
+          "12502b3b2ae4bef254a088832bfa93dd4d71aa73102d3dc9c67edf92e77cb0c7",
+          "f2742033523a35689d8c5f44274148dd1e1ff336c0f099e58d4c0e5d95b95054"
+        ],
+        "target": "172.31.249.10:3000"
+      }
+    },
+    "cap-dfm1-b": {
+      "session_id": "sess-dfm1-b",
+      "source": {
+        "count": 11,
+        "event": "dis_source.sent",
+        "sha256_each": [
+          "58e0fae7991766fccaada769425c787a3fafdfd546e0fb9e7a2b841c4c287b05",
+          "e9ba0ae30eec3fbd22cfc8bde18a7d7225df19e3ab737734b6d91ad39a89a638",
+          "492648bcf1f2cce7637f3bac12afaa4464228985bcf4d754e50693d196a94e23",
+          "81bad163e9ec24b1c24bf1ce6cbdff60c9014e668e1ba3868f49d28f92806ebf",
+          "7ab08145c29b9a9ccc4ee4292deba0110b4245818c64f37e0a1ac4c812a21a4f",
+          "a6d642f79007b69c377c64e1db8d8b63b234e5b8b0e3b214942835c1648f7f25",
+          "3930bd571f6d8d84102f76a9b70a4d1a405c715a3d025ca511ec7f1855969b8d",
+          "d1e0147a7076b299d141026a54c698640db0492542808d8260e838da1152a056",
+          "1bc2d94ffceab37f8dc8f992712dcfb371b0e87148379578af4de86694736bf5",
+          "12502b3b2ae4bef254a088832bfa93dd4d71aa73102d3dc9c67edf92e77cb0c7",
+          "f2742033523a35689d8c5f44274148dd1e1ff336c0f099e58d4c0e5d95b95054"
+        ],
+        "target": "172.31.249.10:3000"
+      }
+    }
+  },
+  "network": "r360-dfm1-record",
+  "the_readiness_360_revision": "6ae9ab52b753c22f1973282949c29274947b4197"
+}

@@ -1,0 +1,401 @@
+{
+  "cases": [
+    {
+      "body": {
+        "captures": [
+          {
+            "capture_id": "cap-dfm1-a",
+            "manifest_sha256": "b1eecf17663317ee1a82ac8dadcc8510c03805e39d4aaa323c6d8ef6afe4c1e3",
+            "record_count": 11
+          }
+        ],
+        "items": [],
+        "page_token": null,
+        "request": {
+          "capture_id": null,
+          "evidence_class": null,
+          "evidence_id": null,
+          "from_utc": null,
+          "limit": 100,
+          "operation": "list_captures",
+          "page_token": null,
+          "session_id": "sess-dfm1-a",
+          "to_utc": null
+        },
+        "session_id": "sess-dfm1-a",
+        "status": "ok"
+      },
+      "name": "list_captures_a",
+      "route": "/v1/sessions/sess-dfm1-a/captures",
+      "status": 200
+    },
+    {
+      "body": {
+        "captures": [
+          {
+            "capture_id": "cap-dfm1-b",
+            "manifest_sha256": "536252e026937e965b337c9014ca676e341f4c60c985b458a45087b90e65660d",
+            "record_count": 11
+          }
+        ],
+        "items": [],
+        "page_token": null,
+        "request": {
+          "capture_id": null,
+          "evidence_class": null,
+          "evidence_id": null,
+          "from_utc": null,
+          "limit": 100,
+          "operation": "list_captures",
+          "page_token": null,
+          "session_id": "sess-dfm1-b",
+          "to_utc": null
+        },
+        "session_id": "sess-dfm1-b",
+        "status": "ok"
+      },
+      "name": "list_captures_b",
+      "route": "/v1/sessions/sess-dfm1-b/captures",
+      "status": 200
+    },
+    {
+      "body": {
+        "captures": [
+          {
+            "capture_id": "cap-dfm1-a",
+            "manifest_sha256": "b1eecf17663317ee1a82ac8dadcc8510c03805e39d4aaa323c6d8ef6afe4c1e3",
+            "record_count": 11
+          }
+        ],
+        "items": [
+          {
+            "artifact_locator": "cap-dfm1-a.artifact",
+            "artifact_sha256": "f9fe5c4d000d1c5d927822d15b4a0ce15aa285fd5d8b003df86b5724f1a8e048",
+            "attestation": "receiver_observed",
+            "capture_id": "cap-dfm1-a",
+            "confidence": null,
+            "config_sha256": null,
+            "decoder_revision": "fabric-capture@0.1.0+src.6ae9ab52b753c22f1973282949c29274947b4197;dis_wire=the-world-state-adapter@5a96ce685b6dd085d76781f59728b07244eaf691",
+            "entity_id": "1:2:3",
+            "evidence_class": "source",
+            "evidence_id": "se-cap-dfm1-a-0",
+            "evidence_state": "live",
+            "execution_history": null,
+            "git_sha": null,
+            "image_digest": null,
+            "manifest_sha256": "b1eecf17663317ee1a82ac8dadcc8510c03805e39d4aaa323c6d8ef6afe4c1e3",
+            "model_identity": null,
+            "model_version": null,
+            "observed_utc": "2026-12-11T03:19:38.515960000Z",
+            "provenance_chain": [
+              {
+                "from_id": "se-cap-dfm1-a-0",
+                "relation": "extracted_from",
+                "to_id": "cap-dfm1-a"
+              },
+              {
+                "from_id": "cap-dfm1-a",
+                "relation": "recorded_in",
+                "to_id": "f9fe5c4d000d1c5d927822d15b4a0ce15aa285fd5d8b003df86b5724f1a8e048"
+              }
+            ],
+            "source_evidence_id": "se-cap-dfm1-a-0",
+            "source_input": "dis_udp_endpoint 0.0.0.0:3000"
+          },
+          {
+            "artifact_locator": "cap-dfm1-a.artifact",
+            "artifact_sha256": "f9fe5c4d000d1c5d927822d15b4a0ce15aa285fd5d8b003df86b5724f1a8e048",
+            "attestation": "receiver_observed",
+            "capture_id": "cap-dfm1-a",
+            "confidence": null,
+            "config_sha256": null,
+            "decoder_revision": "fabric-capture@0.1.0+src.6ae9ab52b753c22f1973282949c29274947b4197;dis_wire=the-world-state-adapter@5a96ce685b6dd085d76781f59728b07244eaf691",
+            "entity_id": "7:3:41",
+            "evidence_class": "source",
+            "evidence_id": "se-cap-dfm1-a-3",
+            "evidence_state": "live",
+            "execution_history": null,
+            "git_sha": null,
+            "image_digest": null,
+            "manifest_sha256": "b1eecf17663317ee1a82ac8dadcc8510c03805e39d4aaa323c6d8ef6afe4c1e3",
+            "model_identity": null,
+            "model_version": null,
+            "observed_utc": "2026-12-11T03:19:38.576695324Z",
+            "provenance_chain": [
+              {
+                "from_id": "se-cap-dfm1-a-3",
+                "relation": "extracted_from",
+                "to_id": "cap-dfm1-a"
+              },
+              {
+                "from_id": "cap-dfm1-a",
+                "relation": "recorded_in",
+                "to_id": "f9fe5c4d000d1c5d927822d15b4a0ce15aa285fd5d8b003df86b5724f1a8e048"
+              }
+            ],
+            "source_evidence_id": "se-cap-dfm1-a-3",
+            "source_input": "dis_udp_endpoint 0.0.0.0:3000"
+          }
+        ],
+        "page_token": null,
+        "request": {
+          "capture_id": null,
+          "evidence_class": null,
+          "evidence_id": null,
+          "from_utc": null,
+          "limit": 100,
+          "operation": "query_evidence",
+          "page_token": null,
+          "session_id": "sess-dfm1-a",
+          "to_utc": null
+        },
+        "session_id": "sess-dfm1-a",
+        "status": "ok"
+      },
+      "name": "query_a",
+      "route": "/v1/sessions/sess-dfm1-a/evidence",
+      "status": 200
+    },
+    {
+      "body": {
+        "captures": [
+          {
+            "capture_id": "cap-dfm1-b",
+            "manifest_sha256": "536252e026937e965b337c9014ca676e341f4c60c985b458a45087b90e65660d",
+            "record_count": 11
+          }
+        ],
+        "items": [
+          {
+            "artifact_locator": "cap-dfm1-b.artifact",
+            "artifact_sha256": "d45f7aeaa247dc33a13d461ae4fa7f7d151539c8a9135184a044eb46846f95c0",
+            "attestation": "receiver_observed",
+            "capture_id": "cap-dfm1-b",
+            "confidence": null,
+            "config_sha256": null,
+            "decoder_revision": "fabric-capture@0.1.0+src.6ae9ab52b753c22f1973282949c29274947b4197;dis_wire=the-world-state-adapter@5a96ce685b6dd085d76781f59728b07244eaf691",
+            "entity_id": "1:2:3",
+            "evidence_class": "source",
+            "evidence_id": "se-cap-dfm1-b-0",
+            "evidence_state": "live",
+            "execution_history": null,
+            "git_sha": null,
+            "image_digest": null,
+            "manifest_sha256": "536252e026937e965b337c9014ca676e341f4c60c985b458a45087b90e65660d",
+            "model_identity": null,
+            "model_version": null,
+            "observed_utc": "2026-12-11T03:19:48.709123000Z",
+            "provenance_chain": [
+              {
+                "from_id": "se-cap-dfm1-b-0",
+                "relation": "extracted_from",
+                "to_id": "cap-dfm1-b"
+              },
+              {
+                "from_id": "cap-dfm1-b",
+                "relation": "recorded_in",
+                "to_id": "d45f7aeaa247dc33a13d461ae4fa7f7d151539c8a9135184a044eb46846f95c0"
+              }
+            ],
+            "source_evidence_id": "se-cap-dfm1-b-0",
+            "source_input": "dis_udp_endpoint 0.0.0.0:3000"
+          },
+          {
+            "artifact_locator": "cap-dfm1-b.artifact",
+            "artifact_sha256": "d45f7aeaa247dc33a13d461ae4fa7f7d151539c8a9135184a044eb46846f95c0",
+            "attestation": "receiver_observed",
+            "capture_id": "cap-dfm1-b",
+            "confidence": null,
+            "config_sha256": null,
+            "decoder_revision": "fabric-capture@0.1.0+src.6ae9ab52b753c22f1973282949c29274947b4197;dis_wire=the-world-state-adapter@5a96ce685b6dd085d76781f59728b07244eaf691",
+            "entity_id": "7:3:41",
+            "evidence_class": "source",
+            "evidence_id": "se-cap-dfm1-b-3",
+            "evidence_state": "live",
+            "execution_history": null,
+            "git_sha": null,
+            "image_digest": null,
+            "manifest_sha256": "536252e026937e965b337c9014ca676e341f4c60c985b458a45087b90e65660d",
+            "model_identity": null,
+            "model_version": null,
+            "observed_utc": "2026-12-11T03:19:48.769729422Z",
+            "provenance_chain": [
+              {
+                "from_id": "se-cap-dfm1-b-3",
+                "relation": "extracted_from",
+                "to_id": "cap-dfm1-b"
+              },
+              {
+                "from_id": "cap-dfm1-b",
+                "relation": "recorded_in",
+                "to_id": "d45f7aeaa247dc33a13d461ae4fa7f7d151539c8a9135184a044eb46846f95c0"
+              }
+            ],
+            "source_evidence_id": "se-cap-dfm1-b-3",
+            "source_input": "dis_udp_endpoint 0.0.0.0:3000"
+          }
+        ],
+        "page_token": null,
+        "request": {
+          "capture_id": null,
+          "evidence_class": null,
+          "evidence_id": null,
+          "from_utc": null,
+          "limit": 100,
+          "operation": "query_evidence",
+          "page_token": null,
+          "session_id": "sess-dfm1-b",
+          "to_utc": null
+        },
+        "session_id": "sess-dfm1-b",
+        "status": "ok"
+      },
+      "name": "query_b",
+      "route": "/v1/sessions/sess-dfm1-b/evidence",
+      "status": 200
+    },
+    {
+      "body": {
+        "captures": [],
+        "items": [],
+        "page_token": null,
+        "request": {
+          "capture_id": "cap-dfm1-a",
+          "evidence_class": null,
+          "evidence_id": null,
+          "from_utc": null,
+          "limit": 100,
+          "operation": "query_evidence",
+          "page_token": null,
+          "session_id": "sess-dfm1-b",
+          "to_utc": null
+        },
+        "session_id": "sess-dfm1-b",
+        "status": "unauthorized"
+      },
+      "name": "query_b_for_a_capture",
+      "route": "/v1/sessions/sess-dfm1-b/evidence?capture_id=cap-dfm1-a",
+      "status": 403
+    },
+    {
+      "body": {
+        "captures": [
+          {
+            "capture_id": "cap-dfm1-a",
+            "manifest_sha256": "b1eecf17663317ee1a82ac8dadcc8510c03805e39d4aaa323c6d8ef6afe4c1e3",
+            "record_count": 11
+          }
+        ],
+        "items": [],
+        "page_token": null,
+        "request": {
+          "capture_id": null,
+          "evidence_class": "rf",
+          "evidence_id": null,
+          "from_utc": null,
+          "limit": 100,
+          "operation": "query_evidence",
+          "page_token": null,
+          "session_id": "sess-dfm1-a",
+          "to_utc": null
+        },
+        "session_id": "sess-dfm1-a",
+        "status": "empty"
+      },
+      "name": "query_a_rf_class",
+      "route": "/v1/sessions/sess-dfm1-a/evidence?evidence_class=rf",
+      "status": 200
+    },
+    {
+      "body": {
+        "captures": [
+          {
+            "capture_id": "cap-dfm1-a",
+            "manifest_sha256": "b1eecf17663317ee1a82ac8dadcc8510c03805e39d4aaa323c6d8ef6afe4c1e3",
+            "record_count": 11
+          }
+        ],
+        "items": [
+          {
+            "artifact_locator": "cap-dfm1-a.artifact",
+            "artifact_sha256": "f9fe5c4d000d1c5d927822d15b4a0ce15aa285fd5d8b003df86b5724f1a8e048",
+            "attestation": "receiver_observed",
+            "capture_id": "cap-dfm1-a",
+            "confidence": null,
+            "config_sha256": null,
+            "decoder_revision": "fabric-capture@0.1.0+src.6ae9ab52b753c22f1973282949c29274947b4197;dis_wire=the-world-state-adapter@5a96ce685b6dd085d76781f59728b07244eaf691",
+            "entity_id": "1:2:3",
+            "evidence_class": "source",
+            "evidence_id": "se-cap-dfm1-a-0",
+            "evidence_state": "live",
+            "execution_history": null,
+            "git_sha": null,
+            "image_digest": null,
+            "manifest_sha256": "b1eecf17663317ee1a82ac8dadcc8510c03805e39d4aaa323c6d8ef6afe4c1e3",
+            "model_identity": null,
+            "model_version": null,
+            "observed_utc": "2026-12-11T03:19:38.515960000Z",
+            "provenance_chain": [
+              {
+                "from_id": "se-cap-dfm1-a-0",
+                "relation": "extracted_from",
+                "to_id": "cap-dfm1-a"
+              },
+              {
+                "from_id": "cap-dfm1-a",
+                "relation": "recorded_in",
+                "to_id": "f9fe5c4d000d1c5d927822d15b4a0ce15aa285fd5d8b003df86b5724f1a8e048"
+              }
+            ],
+            "source_evidence_id": "se-cap-dfm1-a-0",
+            "source_input": "dis_udp_endpoint 0.0.0.0:3000"
+          }
+        ],
+        "page_token": null,
+        "request": {
+          "capture_id": null,
+          "evidence_class": null,
+          "evidence_id": "se-cap-dfm1-a-0",
+          "from_utc": null,
+          "limit": 100,
+          "operation": "get_evidence",
+          "page_token": null,
+          "session_id": "sess-dfm1-a",
+          "to_utc": null
+        },
+        "session_id": "sess-dfm1-a",
+        "status": "ok"
+      },
+      "name": "get_a_first",
+      "route": "/v1/sessions/sess-dfm1-a/evidence/se-cap-dfm1-a-0",
+      "status": 200
+    },
+    {
+      "body": {
+        "captures": [],
+        "items": [],
+        "page_token": null,
+        "request": {
+          "capture_id": null,
+          "evidence_class": null,
+          "evidence_id": "se-cap-dfm1-a-0",
+          "from_utc": null,
+          "limit": 100,
+          "operation": "get_evidence",
+          "page_token": null,
+          "session_id": "sess-dfm1-b",
+          "to_utc": null
+        },
+        "session_id": "sess-dfm1-b",
+        "status": "unauthorized"
+      },
+      "name": "get_a_from_b",
+      "route": "/v1/sessions/sess-dfm1-b/evidence/se-cap-dfm1-a-0",
+      "status": 403
+    }
+  ],
+  "ignore": [
+    "generated_utc"
+  ],
+  "lineage_evidence_id": "se-cap-dfm1-a-0"
+}
