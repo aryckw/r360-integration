@@ -106,10 +106,15 @@ def main() -> int:
     with sync_playwright() as p:
         browser = p.chromium.launch()
         page = browser.new_page()
-        # Network trace (3.10): the page may only GET the three E7 routes; no WebSocket, bridge or mock host.
+        # Network trace (3.10): every data request the page makes (fetch, XHR, EventSource, WebSocket) is a
+        # same-origin GET of an E7 route; no bridge, broker or mock host. Static assets are listed apart
+        # (TAC·COP's existing index.html links a web-font stylesheet; it carries no evidence data).
         traffic: list[str] = []
-        page.on("request", lambda r: traffic.append(f"{r.method} {r.url}"))
-        page.on("websocket", lambda w: traffic.append(f"WEBSOCKET {w.url}"))
+        data: list[str] = []
+        page.on("request", lambda r: traffic.append(f"{r.method} {r.url} [{r.resource_type}]"))
+        page.on("request", lambda r: data.append(f"{r.method} {r.url}")
+                if r.resource_type in ("fetch", "xhr", "eventsource", "websocket") else None)
+        page.on("websocket", lambda w: data.append(f"WEBSOCKET {w.url}"))
         try:
             if phase in ("live", "recover"):
                 d = open_item(page, session, evidence_id)
@@ -135,10 +140,11 @@ def main() -> int:
                 passed = d["value_elements"] == 0 and not d["evidence_id_in_page"]
         except Exception as exc:  # noqa: BLE001 - every failure is a failed assertion with its reason
             d, passed = {"exception": repr(exc)}, False
-        foreign = [t for t in traffic if not t.startswith("GET http://web/")]
-        api = [t for t in traffic if "/v1/" in t]
-        d = {**d, "network": traffic, "foreign_requests": foreign, "api_requests": api}
-        passed = passed and not foreign and bool(api)
+        foreign = [t for t in data if not t.startswith("GET http://web/v1/sessions/")]
+        static_external = [t for t in traffic if not t.startswith(("GET http://web/", "GET data:"))]
+        d = {**d, "network": traffic, "data_requests": data, "foreign_data_requests": foreign,
+             "static_external_requests": static_external}
+        passed = passed and not foreign and bool(data)
         page.screenshot(path=f"/out/ui-{phase}.png", full_page=True)
         browser.close()
     print(json.dumps({"phase": phase, "passed": passed, "detail": d}, sort_keys=True))
