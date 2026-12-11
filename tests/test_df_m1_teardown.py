@@ -46,3 +46,33 @@ def test_down_is_attempted_and_failure_kept(
     result = dict((n, p) for n, p, _ in g.teardown())
     assert ("down", "-v", "--remove-orphans") in calls
     assert result == {"all_images_pinned": False, "down": True}
+
+
+def test_build_launch_failure_is_recorded_and_torn_down(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """WP3-013: a build that cannot be launched yields a failed compose_up record, a teardown record
+    and a final `down` attempt."""
+    calls: list[tuple[str, ...]] = []
+    ok = fake_dc(calls)
+
+    def dc(*args: str, **kw: Any) -> subprocess.CompletedProcess[bytes]:
+        if args[:1] == ("build",):
+            calls.append(args)
+            raise FileNotFoundError("docker")
+        return ok(*args, **kw)
+
+    monkeypatch.setattr(gate, "dc", dc)
+    monkeypatch.setattr(gate, "out", tmp_path)
+    monkeypatch.setattr(gate, "RUN_IMAGES", [])
+    monkeypatch.setattr(gate, "project_images", lambda: {})
+    lock = tmp_path / "stack.lock"
+    lock.write_text("", encoding="utf-8")
+    monkeypatch.setattr(gate, "LOCK", lock)
+    g = gate.Gate(None, dev_skip_regression=True)
+    assert g.execute() == "compose_up"
+    stages = [r["stage"] for r in g.records]
+    assert stages == ["compose_up", "teardown"]
+    assert g.records[0]["result"] == "fail"
+    assert g.records[-1]["run_failure_stage"] == "compose_up"
+    assert calls[-1] == ("down", "-v", "--remove-orphans")
