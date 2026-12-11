@@ -1,0 +1,5 @@
+# Playwright Python for the R360-DF-M1 ui-probe image; versions match the pinned base image (v1.49.1).
+playwright==1.49.1 --hash=sha256:753ca90ee31b4b03d165cfd36e477309ebf2b4381953f2a982ff612d85b147d2
+greenlet==3.1.1 --hash=sha256:1443279c19fca463fc33e65ef2a935a5b09bb90f978beab37729e1c3c6c25fe9
+pyee==12.0.0 --hash=sha256:7b14b74320600049ccc7d0e0b1becd3b4bd0a03c745758225e31a59f4095c990
+typing-extensions==4.16.0 --hash=sha256:481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8

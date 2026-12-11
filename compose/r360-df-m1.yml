@@ -1,0 +1,238 @@
+# R360-DF-M1 composed stack (E8, R360-DF-WP-003): the data-fabric mission evidence thread, gated by
+# tools/r360_df_m1_gate.py (`.\gate.ps1 r360-df-m1`). R360-DF-M1 is the reduced first increment of M11
+# (docs/E2E-TEST-PLAN.md); it is not the RF programme's M1.
+#
+# Its own Compose project, beside the M0-M5 project (compose/docker-compose.yml, unchanged) and separate
+# from EAGA. Developer mode, as docker-compose.yml: every service is built from the sibling workspace
+# checkout that versions/stack.lock pins (`../..` = the workspace), and the gate composes the built images
+# by image ID. No new database, broker, cache, search engine or object store (criteria 3.7, D-MINIO): the
+# broker and database are the images and configuration the M0-M5 stack already uses.
+#
+#   fabric-data    internal: broker, database, Reasoning, catalog, ingest
+#   fabric-replay  internal, named exactly `fabric-replay` (E2-REPLAY, E8 isolated_network): replay
+#                  controller -> per-attempt ingest endpoints and the 3.17 capture endpoint
+#   fabric-ui      internal: TAC·COP evidence mode (web) -> catalog E7, and the headless browser probe
+#
+# Volumes start empty on every gate run (`down -v`); the capture root is seeded from the fixed fixtures in
+# expected/r360-df-m1/fixtures (the evidence of record) by the one-shot `seed` service.
+name: r360-df-m1
+
+x-hardening: &hardening
+  read_only: true
+  tmpfs: ["/tmp"]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  mem_limit: 256m
+  pids_limit: 64
+
+# One `build:` per image tag: Compose builds a tag once per service that declares it, and two builds of
+# one tag need not yield the same image ID, which the lock pins. capture-live and ingest carry the builds.
+x-capture-image: &capture-image
+  image: r360-df-m1/fabric-capture:local
+  pull_policy: never
+
+x-ingest: &ingest
+  image: r360-df-m1/fabric-ingest:local
+  pull_policy: never
+  <<: *hardening
+  restart: "no"
+  profiles: [tools]
+  volumes: ["captures:/captures:ro", "replay:/replay:ro", "reports:/reports"]
+  environment:
+    FABRIC_MQTT_HOST: mqtt
+    FABRIC_MQTT_PORT: "1883"
+    FABRIC_CATALOG_TARGET: catalog:50061
+
+services:
+  mqtt:
+    image: eclipse-mosquitto:2.0.18
+    volumes: ["./mosquitto.conf:/mosquitto/config/mosquitto.conf:ro"]
+    networks: [fabric-data]
+    healthcheck:
+      test: ["CMD-SHELL", "mosquitto_sub -h localhost -t healthcheck -C 1 -W 2 -E"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  postgres:
+    image: postgres:17.5
+    environment:
+      POSTGRES_USER: r360
+      POSTGRES_PASSWORD: r360-dev-only
+      POSTGRES_DB: r360
+    networks: [fabric-data]
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U r360"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+  reasoning:
+    image: r360-df-m1/reasoning:local
+    pull_policy: never
+    build:
+      context: ../../r360-reasoning
+      target: service
+    command: ["python", "-m", "r360_reasoning.service", "--config", "/etc/r360/reasoning.json"]
+    volumes: ["./configs/r360-df-m1/reasoning.json:/etc/r360/reasoning.json:ro"]
+    networks: [fabric-data]
+    depends_on:
+      mqtt: {condition: service_healthy}
+      postgres: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD-SHELL", "timeout 1 bash -c '</dev/tcp/localhost/50052'"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+  # CMP-14: E4-COMPLETION, E6 (gRPC 50061) and E7 (HTTP 8080). Reads Postgres and the capture root only.
+  catalog:
+    image: r360-df-m1/fabric-catalog:local
+    pull_policy: never
+    build:
+      context: ../../the-readiness-360
+      dockerfile: src/fabric_ingest/Dockerfile
+      target: catalog
+      args:
+        SOURCE_REVISION: ${R360_FABRIC_GIT_SHA:-unknown}
+    <<: *hardening
+    environment:
+      FABRIC_POSTGRES_DSN: postgresql://r360:r360-dev-only@postgres:5432/r360
+      FABRIC_CAPTURE_ROOT: /captures
+    volumes: ["captures:/captures:ro"]
+    networks: [fabric-data, fabric-ui]
+    depends_on:
+      postgres: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "python", "-m", "fabric_catalog", "health"]
+      interval: 2s
+      timeout: 4s
+      retries: 15
+      start_period: 2s
+
+  # TAC·COP (R-2(b)): the existing web image; the evidence mode (`/?mode=evidence`) reads only E7 through
+  # nginx's /v1/ proxy to the catalog. No bridge, broker, Kafka or mock service is composed.
+  web:
+    image: r360-df-m1/taccop-web:local
+    pull_policy: never
+    build:
+      context: ../../the_debrief_timeline_tool
+      dockerfile: apps/web/Dockerfile
+    environment:
+      EVIDENCE_UPSTREAM: catalog:8080
+    networks: [fabric-ui]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/ || exit 1"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+  # Criterion 3.17 / #71: the composed DIS capture endpoint. The WP-1 capture writer listening on the
+  # isolated replay network; the replay controller delivers fixture A's frames to it over UDP.
+  capture-live:
+    <<: [*capture-image, *hardening]
+    build:
+      context: ../../the-readiness-360
+      dockerfile: src/fabric_capture/Dockerfile
+      target: runtime
+      args:
+        SOURCE_REVISION: ${R360_FABRIC_GIT_SHA:-unknown}
+    restart: "no"
+    networks:
+      fabric-replay: {ipv4_address: 172.31.250.40}
+    volumes: ["live:/captures"]
+    command: ["capture", "start", "--session-id", "sess-dfm1-live", "--capture-id", "cap-dfm1-live",
+              "endpoint", "--interface", "0.0.0.0", "--port", "40020"]
+    stop_grace_period: 20s
+    healthcheck:
+      test: ["CMD", "python", "-m", "fabric_capture", "health"]
+      interval: 2s
+      timeout: 3s
+      retries: 10
+      start_period: 2s
+
+  # G4 observer: records every message on the RF topics during the run (none is expected).
+  rf-watch:
+    image: eclipse-mosquitto:2.0.18
+    command: ["mosquitto_sub", "-h", "mqtt", "-v", "-t", "r360/v1/+/rf/#"]
+    networks: [fabric-data]
+    depends_on:
+      mqtt: {condition: service_healthy}
+
+  # One-shot: copy the fixed fixtures into the (empty) capture root. The fixtures are mounted read-only.
+  seed:
+    <<: [*capture-image, *hardening]
+    profiles: [tools]
+    restart: "no"
+    network_mode: none
+    volumes: ["captures:/captures", "../expected/r360-df-m1/fixtures:/fixtures:ro"]
+    entrypoint: ["python", "-c", "import shutil,pathlib,sys;[shutil.copyfile(p,pathlib.Path('/captures')/p.name) for p in sorted(pathlib.Path('/fixtures').glob('cap-dfm1-*')) if p.suffix in ('.artifact','.json')];print(sorted(x.name for x in pathlib.Path('/captures').iterdir()))"]
+
+  # E2 verify and E2-REPLAY; reads the capture root read-only, writes outcomes to the replay volume.
+  replay-controller:
+    <<: [*capture-image, *hardening]
+    profiles: [tools]
+    restart: "no"
+    networks:
+      fabric-replay: {ipv4_address: 172.31.250.5}
+    volumes: ["captures:/captures:ro", "replay:/replay"]
+    environment:
+      FABRIC_REPLAY_NETWORK: fabric-replay
+      FABRIC_REPLAY_SUBNET: 172.31.250.0/24
+      FABRIC_REPLAY_PORTS: 40000-40999
+
+  # One artifact-mode attempt per `run`: ... run --rm ingest artifact <capture_id> --session-id <S>
+  ingest:
+    <<: *ingest
+    build:
+      context: ../../the-readiness-360
+      dockerfile: src/fabric_ingest/Dockerfile
+      target: ingest
+      args:
+        SOURCE_REVISION: ${R360_FABRIC_GIT_SHA:-unknown}
+    networks: [fabric-data]
+
+  # One replay-mode attempt: listens on 172.31.250.30:${R360_DF_REPLAY_PORT}; the gate then starts the
+  # replay controller with the same --attempt-id and that endpoint (E3 strict sequence).
+  ingest-replay:
+    <<: *ingest
+    networks:
+      fabric-data: {}
+      fabric-replay: {ipv4_address: 172.31.250.30}
+    command: ["replay", "cap-dfm1-a", "--session-id", "sess-dfm1-a",
+              "--replay-attempt-id", "${R360_DF_REPLAY_ATTEMPT_ID:-rpl-00000000000000000000000000000000}",
+              "--listen", "0.0.0.0:${R360_DF_REPLAY_PORT:-40010}", "--replay-mode", "${R360_DF_REPLAY_MODE:-unpaced}"]
+
+  # Headless browser (G6, criteria 3.8-3.12): drives the evidence mode and reads E7 directly to compare.
+  ui-probe:
+    image: r360-df-m1/ui-probe:local
+    pull_policy: never
+    build:
+      context: ./ui-probe
+    profiles: [tools]
+    restart: "no"
+    networks: [fabric-ui]
+    volumes: ["${R360_DF_UI_OUT:-../out/r360-df-m1/ui}:/out"]
+    working_dir: /probe
+    entrypoint: ["python", "/probe/probe.py"]
+
+networks:
+  fabric-data:
+    internal: true
+    ipam:
+      config: [{subnet: 172.31.253.0/24}]
+  fabric-replay:
+    name: fabric-replay
+    internal: true
+    ipam:
+      config: [{subnet: 172.31.250.0/24}]
+  fabric-ui:
+    internal: true
+
+volumes:
+  captures:
+  replay:
+  reports:
+  pgdata:
+  live:
