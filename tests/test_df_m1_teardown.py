@@ -1,7 +1,7 @@
 """R360-DF-M1 teardown is unconditional (E8; WP3-011).
 
 `docker compose down -v` is attempted even when the lock cannot be read or image evidence cannot be
-collected, and the image-evidence failure stays recorded. Docker is substituted; no daemon needed."""
+collected, and the image-evidence failure stays recorded. Docker is substituted (no daemon)."""
 
 from __future__ import annotations
 
