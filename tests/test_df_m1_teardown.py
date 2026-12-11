@@ -76,3 +76,33 @@ def test_build_launch_failure_is_recorded_and_torn_down(
     assert g.records[0]["result"] == "fail"
     assert g.records[-1]["run_failure_stage"] == "compose_up"
     assert calls[-1] == ("down", "-v", "--remove-orphans")
+
+
+def test_failed_clean_slate_down_stops_at_compose_up(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """WP3-014: a nonzero initial `down -v` (volumes not removed) fails compose_up before any build;
+    the run is still recorded and torn down."""
+    calls: list[tuple[str, ...]] = []
+    first = [True]
+
+    def dc(*args: str, **_: Any) -> subprocess.CompletedProcess[bytes]:
+        calls.append(args)
+        rc = 1 if args[:1] == ("down",) and first[0] else 0
+        if args[:1] == ("down",):
+            first[0] = False
+        return subprocess.CompletedProcess(list(args), rc, b"", b"volume in use")
+
+    monkeypatch.setattr(gate, "dc", dc)
+    monkeypatch.setattr(gate, "out", tmp_path)
+    monkeypatch.setattr(gate, "RUN_IMAGES", [])
+    monkeypatch.setattr(gate, "project_images", lambda: {})
+    lock = tmp_path / "stack.lock"
+    lock.write_text("", encoding="utf-8")
+    monkeypatch.setattr(gate, "LOCK", lock)
+    g = gate.Gate(None, dev_skip_regression=True)
+    assert g.execute() == "compose_up"
+    assert not any(c[:1] == ("build",) for c in calls)
+    assert [r["stage"] for r in g.records] == ["compose_up", "teardown"]
+    assert g.details["compose_up"]["clean_slate"]["passed"] is False
+    assert calls[-1] == ("down", "-v", "--remove-orphans")

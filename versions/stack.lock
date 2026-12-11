@@ -6,7 +6,7 @@ format_version = 1
 
 [contracts]
 repo = "r360-contracts"
-revision = "29d8b1dbe4cf54b3e9ccbf3745fdd018648f893c"
+revision = "f104e8b897ec2cd51429a1110f4eeaf46a23f897"
 contract_version = "1.0.0-alpha.1"
 contract_tag = "contracts/v1.0.0-alpha.1"
 proto_tree_sha256 = "b4ec52b6589daf57ba2d92428b5ef06504a9748b018be02580756acf5b444356"
@@ -20,7 +20,7 @@ proto_tree_sha256 = "b4ec52b6589daf57ba2d92428b5ef06504a9748b018be02580756acf5b4
 
 [reasoning]
 repo = "r360-reasoning"
-revision = "b94ff725bccffe6dc4e9f4a04fce96ad4152956f"
+revision = "8c13203e8f106023df9ab0c880b5c7b70f5b5d83"
 service_version = "0.1.0"
 contract_version = "1.0.0-alpha.1"
 proto_tree_sha256 = "b4ec52b6589daf57ba2d92428b5ef06504a9748b018be02580756acf5b444356"
@@ -37,3 +37,63 @@ revision = "DEFERRED_UNTIL_M10"
 [sortie]
 repo = "sortie"
 revision = "DEFERRED_UNTIL_M11"
+
+# R360-DF-M1 (E8): written by `tools/stack_lock.py write` after a full R360-DF-M1 gate
+# pass.
+[additive_contracts]
+repo = "r360-contracts"
+lock = "additive/additive-contracts.lock"
+source_version = "1.0.0-alpha.1"
+source_sha256 = "301b0cbcf60d631716e331010c9dd4c06788bb94bfa13c03c6a22834cdf68437"
+catalog_version = "0.3.0-alpha.1"
+catalog_sha256 = "87eb4b88f77105a8c855f86af18a1499ff54da154bd3dd8092fd91f81e6c389b"
+
+[fabric]
+repo = "the-readiness-360"
+revision = "4f5085a1b672197c501b3a78f64068c690059958"
+
+[taccop]
+repo = "the_debrief_timeline_tool"
+revision = "31617bb6e93ef6f730fd3b1795dd38437cd98394"
+
+[fabric_capture]
+participant = "fabric"
+revision = "4f5085a1b672197c501b3a78f64068c690059958"
+image = "r360-df-m1/fabric-capture:local"
+image_id = "sha256:91b5b141359beee166e28ae6a4496aed89fbba246f0934ea8269bcb95475f327"
+
+[fabric_ingest]
+participant = "fabric"
+revision = "4f5085a1b672197c501b3a78f64068c690059958"
+image = "r360-df-m1/fabric-ingest:local"
+image_id = "sha256:64650bc24219c66f03fc0647dd5953ea5b4371f73986e057dd343ffba4a11a24"
+
+[fabric_catalog]
+participant = "fabric"
+revision = "4f5085a1b672197c501b3a78f64068c690059958"
+image = "r360-df-m1/fabric-catalog:local"
+image_id = "sha256:175a50140493568322c9888a88c5becb5d75b20b3e5f887c4ee59cddaa49eb83"
+
+[fabric_reasoning]
+participant = "reasoning"
+revision = "8c13203e8f106023df9ab0c880b5c7b70f5b5d83"
+image = "r360-df-m1/reasoning:local"
+image_id = "sha256:caab18e4b1ca14d26badd68c19569eda05f61f81d2316beaf3ca85015010c271"
+
+[taccop_web]
+participant = "taccop"
+revision = "31617bb6e93ef6f730fd3b1795dd38437cd98394"
+image = "r360-df-m1/taccop-web:local"
+image_id = "sha256:c7afdbbd3f00b82b028ee3db9af21287d121740f294debedd2e87caa68165517"
+
+[broker_image]
+image = "eclipse-mosquitto:2.0.18"
+image_id = "sha256:d12c8f80dfc65b768bb9acecc7ef182b976f71fb681640b66358e5e0cf94e9e9"
+
+[store_image]
+image = "postgres:17.5"
+image_id = "sha256:aadf2c0696f5ef357aa7a68da995137f0cf17bad0bf6e1f17de06ae5c769b302"
+
+[ui_probe_image]
+image = "r360-df-m1/ui-probe:local"
+image_id = "sha256:d3b2fc0ab524e7d7af33bcab8ab5def5e37fc562c9b4e5f4189ccb72eb59097a"
