@@ -1,0 +1,6 @@
+# Optional for compose/r360-m1-wp5.yml: the ITU maps of the operator, so that new Runs can be made.
+#   R360_WP5_P1812_NPZ=<P1812.npz made by src/rf_analysis/setup_runtime.sh>
+# Non-commercial use only. The file stays outside every repository, image and registry.
+services:
+  studio-api:
+    volumes: ["${R360_WP5_P1812_NPZ:?set the path of your P1812.npz}:/usr/local/lib/python3.12/site-packages/Py1812/P1812.npz:ro"]
