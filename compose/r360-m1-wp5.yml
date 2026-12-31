@@ -173,7 +173,8 @@ services:
         import os, shutil
         for source, target in (("/store", "/store-neg"), ("/delivered", "/runs-neg")):
             for name in os.listdir(target):
-                shutil.rmtree(os.path.join(target, name))
+                path = os.path.join(target, name)
+                shutil.rmtree(path) if os.path.isdir(path) else os.remove(path)
             shutil.copytree(source, target, copy_function=shutil.copyfile, dirs_exist_ok=True)
             print(target, sorted(os.listdir(target)))
 
