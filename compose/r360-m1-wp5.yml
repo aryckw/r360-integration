@@ -1,0 +1,220 @@
+# R360-M1-WP5 integrated demonstration (WP5-E4): the Environment & Spectrum Studio and the observed evidence of the Fabric on
+# one Portal origin, http://127.0.0.1:8480. Contract: the-readiness-360
+# docs/architecture/environment-spectrum/interfaces/wp5-fabric-alignment.md.
+#
+#   docker compose -p r360-m1-wp5 -f compose/r360-m1-wp5.yml build studio-api
+#   docker compose -p r360-m1-wp5 -f compose/r360-m1-wp5.yml up -d --wait --wait-timeout 300
+#
+# Its own project beside r360-df-m1 (compose/r360-df-m1.yml, unchanged). Never run both at the same time. The r360-df-m1/*
+# images are those the E8 gate built and versions/stack.lock pins; they are not built here. The Studio API image is recorded in
+# the WP5 evidence, not in the lock.
+#
+# Operator configuration (environment or --env-file; nothing is granted by default):
+#   R360_WP5_GRANT        env-fixture-synth-001@1.0.0 serves the restricted reference revision to everyone who can reach the
+#                         origin. Granted for WP5 on `pred` only. Unset: the revision and its Runs are withheld (ACCESS_DENIED).
+#   R360_WP5_NEG_GRANT    the same for studio-api-neg (profile `negative`, WP5-AC4).
+#   R360_WP5_STUDIO_UPSTREAM  Studio API behind `web`: studio-api:8360, or studio-api-neg:8360 for the negative cases.
+#   R360_WP5_STUDIO_SHA   revision label of the Studio API image.
+# New Runs need the ITU maps of the operator: add -f compose/r360-m1-wp5.maps.yml. Saved Runs open without them.
+name: r360-m1-wp5
+
+x-hardening: &hardening
+  read_only: true
+  tmpfs: ["/tmp"]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  mem_limit: 256m
+  pids_limit: 64
+
+x-studio-image: &studio-image
+  image: r360-m1-wp5/studio-api:local
+  pull_policy: never
+
+x-studio-api: &studio-api
+  <<: [*studio-image, *hardening]
+  mem_limit: 1g
+  pids_limit: 256
+  networks: [studio]
+  healthcheck:
+    test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8360/api/v1/models', timeout=3)"]
+    interval: 2s
+    timeout: 5s
+    retries: 30
+
+services:
+  mqtt:
+    image: eclipse-mosquitto:2.0.18
+    volumes: ["./mosquitto.conf:/mosquitto/config/mosquitto.conf:ro"]
+    networks: [fabric-data]
+    healthcheck:
+      test: ["CMD-SHELL", "mosquitto_sub -h localhost -t healthcheck -C 1 -W 2 -E"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  postgres:
+    image: postgres:17.5
+    environment:
+      POSTGRES_USER: r360
+      POSTGRES_PASSWORD: r360-dev-only
+      POSTGRES_DB: r360
+    networks: [fabric-data]
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U r360"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+  reasoning:
+    image: r360-df-m1/reasoning:local
+    pull_policy: never
+    command: ["python", "-m", "r360_reasoning.service", "--config", "/etc/r360/reasoning.json"]
+    volumes: ["./configs/r360-df-m1/reasoning.json:/etc/r360/reasoning.json:ro"]
+    networks: [fabric-data]
+    depends_on:
+      mqtt: {condition: service_healthy}
+      postgres: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD-SHELL", "timeout 1 bash -c '</dev/tcp/localhost/50052'"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+  catalog:
+    image: r360-df-m1/fabric-catalog:local
+    pull_policy: never
+    <<: *hardening
+    environment:
+      FABRIC_POSTGRES_DSN: postgresql://r360:r360-dev-only@postgres:5432/r360
+      FABRIC_CAPTURE_ROOT: /captures
+    volumes: ["captures:/captures:ro"]
+    networks: [fabric-data, fabric-ui]
+    depends_on:
+      postgres: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "python", "-m", "fabric_catalog", "health"]
+      interval: 2s
+      timeout: 4s
+      retries: 15
+      start_period: 2s
+
+  # One-shot, as E8: copy the fixed fixtures A and B into the capture root.
+  seed:
+    image: r360-df-m1/fabric-capture:local
+    pull_policy: never
+    <<: *hardening
+    restart: "no"
+    network_mode: none
+    volumes: ["captures:/captures", "../expected/r360-df-m1/fixtures:/fixtures:ro"]
+    entrypoint: ["python", "-c", "import shutil,pathlib;[shutil.copyfile(p,pathlib.Path('/captures')/p.name) for p in sorted(pathlib.Path('/fixtures').glob('cap-dfm1-*')) if p.suffix in ('.artifact','.json')];print(sorted(x.name for x in pathlib.Path('/captures').iterdir()))"]
+
+  # One-shot: one artifact-mode attempt per fixture (E8 recovery step 4). Exits 0 only when both are complete.
+  ingest:
+    image: r360-df-m1/fabric-ingest:local
+    pull_policy: never
+    <<: *hardening
+    restart: "no"
+    volumes: ["captures:/captures:ro", "reports:/reports"]
+    environment:
+      FABRIC_MQTT_HOST: mqtt
+      FABRIC_MQTT_PORT: "1883"
+      FABRIC_CATALOG_TARGET: catalog:50061
+    networks: [fabric-data]
+    depends_on:
+      seed: {condition: service_completed_successfully}
+      mqtt: {condition: service_healthy}
+      reasoning: {condition: service_healthy}
+      catalog: {condition: service_healthy}
+    entrypoint: ["sh", "-c", "python -m fabric_ingest artifact cap-dfm1-a --session-id sess-dfm1-a && python -m fabric_ingest artifact cap-dfm1-b --session-id sess-dfm1-b"]
+
+  # One-shot: the delivered WP4 Run into volume `runs`, only if absent.
+  runs-seed:
+    <<: [*studio-image, *hardening]
+    restart: "no"
+    network_mode: none
+    volumes:
+      - runs:/runs
+      - ../../the-readiness-360/docs/governance/evidence/R360-M1-WP4/implementation/handoff/run-aaa436aa00a69c75:/delivered/run-aaa436aa00a69c75:ro
+    entrypoint: ["python", "-c", "import os,shutil;t='/runs/run-aaa436aa00a69c75';new=not os.path.lexists(t);new and shutil.copytree('/delivered/run-aaa436aa00a69c75',t,copy_function=shutil.copyfile);print('seeded' if new else 'already present',sorted(os.listdir(t)))"]
+
+  studio-api:
+    <<: *studio-api
+    build:
+      context: ../../the-readiness-360
+      dockerfile: src/studio_api/Dockerfile
+      args:
+        SOURCE_REVISION: ${R360_WP5_STUDIO_SHA:-unknown}
+    environment:
+      STUDIO_GRANT: ${R360_WP5_GRANT:-}
+    volumes:
+      - ../../the-readiness-360/docs/governance/evidence/R360-M1-WP2/implementation/handoff/revision:/store:ro
+      - runs:/runs
+    entrypoint: ["sh", "-c", "exec python -m studio_api --store /store --runs /runs --listen 0.0.0.0:8360 --allow-host 127.0.0.1:8480 $${STUDIO_GRANT:+--grant \"$$STUDIO_GRANT\"}"]
+    depends_on:
+      runs-seed: {condition: service_completed_successfully}
+
+  # Profile `negative` (WP5-AC4 only): disposable copies of the revision store and the delivered Run. Run it before each case:
+  # it replaces whatever the previous case left. The read-only bind and volume `runs` are never edited.
+  store-neg-seed:
+    <<: [*studio-image, *hardening]
+    profiles: [negative]
+    restart: "no"
+    network_mode: none
+    volumes:
+      - store-neg:/store-neg
+      - runs-neg:/runs-neg
+      - ../../the-readiness-360/docs/governance/evidence/R360-M1-WP2/implementation/handoff/revision:/store:ro
+      - ../../the-readiness-360/docs/governance/evidence/R360-M1-WP4/implementation/handoff/run-aaa436aa00a69c75:/delivered/run-aaa436aa00a69c75:ro
+    entrypoint:
+      - python
+      - -c
+      - |
+        import os, shutil
+        for source, target in (("/store", "/store-neg"), ("/delivered", "/runs-neg")):
+            for name in os.listdir(target):
+                path = os.path.join(target, name)
+                shutil.rmtree(path) if os.path.isdir(path) else os.remove(path)
+            shutil.copytree(source, target, copy_function=shutil.copyfile, dirs_exist_ok=True)
+            print(target, sorted(os.listdir(target)))
+
+  studio-api-neg:
+    <<: *studio-api
+    profiles: [negative]
+    environment:
+      STUDIO_GRANT: ${R360_WP5_NEG_GRANT:-}
+    volumes: ["store-neg:/store-neg", "runs-neg:/runs-neg"]
+    entrypoint: ["sh", "-c", "exec python -m studio_api --store /store-neg --runs /runs-neg --listen 0.0.0.0:8360 --allow-host 127.0.0.1:8480 $${STUDIO_GRANT:+--grant \"$$STUDIO_GRANT\"}"]
+
+  web:
+    image: r360-df-m1/taccop-web:local
+    pull_policy: never
+    environment:
+      EVIDENCE_UPSTREAM: catalog:8080
+      STUDIO_API_UPSTREAM: ${R360_WP5_STUDIO_UPSTREAM:-studio-api:8360}
+    ports: ["127.0.0.1:8480:80"]
+    networks: [fabric-ui, studio, edge]
+    depends_on:
+      ingest: {condition: service_completed_successfully}
+      catalog: {condition: service_healthy}
+      studio-api: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/ || exit 1"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+# Project-scoped names. Docker publishes no port from an internal network, so `web` alone also joins `edge`.
+networks:
+  fabric-data: {internal: true}
+  fabric-ui: {internal: true}
+  studio: {internal: true}
+  edge: {}
+
+volumes:
+  captures:
+  reports:
+  pgdata:
+  runs:
+  store-neg:
+  runs-neg:
