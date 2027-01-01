@@ -6,7 +6,7 @@ format_version = 1
 
 [contracts]
 repo = "r360-contracts"
-revision = "f104e8b897ec2cd51429a1110f4eeaf46a23f897"
+revision = "64c8805fdfb887bbbe5a35dc5591bc5ee5c79c21"
 contract_version = "1.0.0-alpha.1"
 contract_tag = "contracts/v1.0.0-alpha.1"
 proto_tree_sha256 = "b4ec52b6589daf57ba2d92428b5ef06504a9748b018be02580756acf5b444356"
@@ -50,41 +50,41 @@ catalog_sha256 = "87eb4b88f77105a8c855f86af18a1499ff54da154bd3dd8092fd91f81e6c38
 
 [fabric]
 repo = "the-readiness-360"
-revision = "4f5085a1b672197c501b3a78f64068c690059958"
+revision = "dc148563f3c6d500ca0e8fa7d79bce43505dfe3b"
 
 [taccop]
 repo = "the_debrief_timeline_tool"
-revision = "31617bb6e93ef6f730fd3b1795dd38437cd98394"
+revision = "328fafc351eeabb242335b54d679872824785b09"
 
 [fabric_capture]
 participant = "fabric"
-revision = "4f5085a1b672197c501b3a78f64068c690059958"
+revision = "dc148563f3c6d500ca0e8fa7d79bce43505dfe3b"
 image = "r360-df-m1/fabric-capture:local"
-image_id = "sha256:91b5b141359beee166e28ae6a4496aed89fbba246f0934ea8269bcb95475f327"
+image_id = "sha256:0ab79fcbbca0984da80764dc1d78a7b4ac6a1194e05e1f6cb94d39f7bed04e58"
 
 [fabric_ingest]
 participant = "fabric"
-revision = "4f5085a1b672197c501b3a78f64068c690059958"
+revision = "dc148563f3c6d500ca0e8fa7d79bce43505dfe3b"
 image = "r360-df-m1/fabric-ingest:local"
-image_id = "sha256:64650bc24219c66f03fc0647dd5953ea5b4371f73986e057dd343ffba4a11a24"
+image_id = "sha256:525682d8736bd258abf29506f42dbfbceaf7f48064af4d3f132b40681263d389"
 
 [fabric_catalog]
 participant = "fabric"
-revision = "4f5085a1b672197c501b3a78f64068c690059958"
+revision = "dc148563f3c6d500ca0e8fa7d79bce43505dfe3b"
 image = "r360-df-m1/fabric-catalog:local"
-image_id = "sha256:175a50140493568322c9888a88c5becb5d75b20b3e5f887c4ee59cddaa49eb83"
+image_id = "sha256:d2684944b61db2248177b156e90be6b27e303af261687254d9b58a035bb8b642"
 
 [fabric_reasoning]
 participant = "reasoning"
 revision = "8c13203e8f106023df9ab0c880b5c7b70f5b5d83"
 image = "r360-df-m1/reasoning:local"
-image_id = "sha256:caab18e4b1ca14d26badd68c19569eda05f61f81d2316beaf3ca85015010c271"
+image_id = "sha256:3be565f4f605bb1d96463eb13b48319c0b1a75de9df13ad71ee87f24bef730c3"
 
 [taccop_web]
 participant = "taccop"
-revision = "31617bb6e93ef6f730fd3b1795dd38437cd98394"
+revision = "328fafc351eeabb242335b54d679872824785b09"
 image = "r360-df-m1/taccop-web:local"
-image_id = "sha256:c7afdbbd3f00b82b028ee3db9af21287d121740f294debedd2e87caa68165517"
+image_id = "sha256:90be6ced87ece257495f51ad5ef5d621f78437781b5d94b9dc232f3e846b7f8c"
 
 [broker_image]
 image = "eclipse-mosquitto:2.0.18"
@@ -96,4 +96,4 @@ image_id = "sha256:aadf2c0696f5ef357aa7a68da995137f0cf17bad0bf6e1f17de06ae5c769b
 
 [ui_probe_image]
 image = "r360-df-m1/ui-probe:local"
-image_id = "sha256:d3b2fc0ab524e7d7af33bcab8ab5def5e37fc562c9b4e5f4189ccb72eb59097a"
+image_id = "sha256:d56866f33b4c89cc797ade65935cb7c161ffd1901da7b8fcb532bd7a32e42af6"
